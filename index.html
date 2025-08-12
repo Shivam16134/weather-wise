@@ -1,0 +1,417 @@
+<!-- <!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8"/>
+  <title>मौसम दर्शन Pro</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <style>
+    :root{
+      --bg-light:linear-gradient(135deg,#74ebd5 0%, #ACB6E5 100%);
+      --bg-dark:linear-gradient(135deg,#2c3e50 0%, #4a69bd 100%);
+      --card-light:#ffffff30;
+      --card-dark:#00000050;
+      --text-light:#fff;
+      --text-dark:#f1f1f1;
+    }
+    *{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif;}
+    body{
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      transition:background 1s;
+      background:var(--bg-light);
+      color:var(--text-light);
+    }
+    body.dark{
+      background:var(--bg-dark);
+      color:var(--text-dark);
+    }
+    .theme-toggle{
+      position:absolute;
+      top:20px;
+      right:20px;
+      font-size:1.8rem;
+      cursor:pointer;
+      z-index:10;
+    }
+    .container{
+      width:90%;
+      max-width:450px;
+      text-align:center;
+    }
+    .search-box{display:flex;justify-content:center;margin-bottom:2rem;}
+    .search-box input{
+      flex:1;
+      max-width:240px;
+      padding:.8rem 1.2rem;
+      border:none;
+      border-radius:30px 0 0 30px;
+      outline:none;
+      font-size:1rem;
+    }
+    .search-box button, .geo-btn{
+      padding:.8rem 1.2rem;
+      border:none;
+      background:#fff;
+      border-radius:0 30px 30px 0;
+      cursor:pointer;
+      transition:.3s;
+    }
+    .geo-btn{border-radius:30px;margin-left:.5rem;}
+    .weather-card{
+      background:var(--card-light);
+      border-radius:20px;
+      padding:2.5rem 1.5rem;
+      backdrop-filter:blur(10px);
+      box-shadow:0 10px 25px rgba(0,0,0,.1);
+      animation:float 6s ease-in-out infinite;
+    }
+    @keyframes float{
+      0%{transform:translateY(0)}
+      50%{transform:translateY(-8px)}
+      100%{transform:translateY(0)}
+    }
+    .weather-icon img{width:120px;margin-bottom:.5rem;}
+    .temp{font-size:4rem;font-weight:600;margin-bottom:.5rem;}
+    .city{font-size:1.5rem;margin-bottom:.5rem;}
+    .details{display:flex;justify-content:space-around;margin-top:2rem;}
+    .details .col{display:flex;align-items:center;gap:.5rem;}
+    .details .col i{font-size:1.5rem;}
+    .error{display:none;margin-top:1rem;color:#ff4d4d;font-size:1rem;}
+  </style>
+</head>
+<body>
+  <div class="theme-toggle" title="थीम बदलें">
+    <i class="fas fa-adjust"></i>
+  </div>
+
+  <div class="container">
+    <div class="search-box">
+      <input type="text" placeholder="शहर का नाम दर्ज करें" spellcheck="false">
+      <button><i class="fas fa-search"></i></button>
+      <button class="geo-btn" title="मेरे पास का मौसम"><i class="fas fa-map-marker-alt"></i></button>
+    </div>
+
+    <div class="weather-card">
+      <div class="weather-icon">
+        <img src="https://openweathermap.org/img/wn/04n@2x.png" alt="weather-icon">
+      </div>
+      <h1 class="temp">--°C</h1>
+      <h2 class="city">----</h2>
+
+      <div class="details">
+        <div class="col">
+          <i class="fas fa-tint"></i>
+          <div>
+            <p class="humidity">--%</p>
+            <p>नमी</p>
+          </div>
+        </div>
+        <div class="col">
+          <i class="fas fa-wind"></i>
+          <div>
+            <p class="wind">-- km/h</p>
+            <p>हवा</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="error">कृपया मान्य शहर का नाम दर्ज करें!</p>
+  </div>
+
+  <script>
+    const apiKey = "dd0584fd66e21545588f2bdea2c5bd39";
+    const apiUrl = "https://api.openweathermap.org/data/2.5/weather?units=metric&q=";
+    const searchBox = document.querySelector(".search-box input");
+    const searchBtn = document.querySelector(".search-box button");
+    const geoBtn = document.querySelector(".geo-btn");
+    const weatherIcon = document.querySelector(".weather-icon img");
+    const card = document.querySelector(".weather-card");
+    const error = document.querySelector(".error");
+    const themeToggle = document.querySelector(".theme-toggle");
+
+    // Dark / Light mode
+    themeToggle.addEventListener("click", () => {
+      document.body.classList.toggle("dark");
+    });
+
+    // Geo-location
+    geoBtn.addEventListener("click", () => {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(async pos => {
+          const {latitude, longitude} = pos.coords;
+          const res = await fetch(`${apiUrl}&lat=${latitude}&lon=${longitude}&appid=${apiKey}`);
+          handleWeather(await res.json());
+        });
+      }
+    });
+
+    async function checkWeather(city){
+      const response = await fetch(apiUrl + city + `&appid=${apiKey}`);
+      if(response.status == 404){
+        error.style.display = "block";
+        card.style.display = "none";
+      }else{
+        const data = await response.json();
+        handleWeather(data);
+      }
+    }
+
+    function handleWeather(data){
+      document.querySelector(".city").innerText = data.name;
+      document.querySelector(".temp").innerText = Math.round(data.main.temp) + "°C";
+      document.querySelector(".humidity").innerText = data.main.humidity + "%";
+      document.querySelector(".wind").innerText = data.wind.speed + " km/h";
+
+      const iconCode = data.weather[0].icon;
+      weatherIcon.src = `https://openweathermap.org/img/wn/${iconCode}@2x.png`;
+
+      // Dynamic gradient
+      const setBg = (icon) => {
+        let bg = "linear-gradient(135deg,#89f7fe 0%, #66a6ff 100%)";
+        if(icon.includes("01")) bg = "linear-gradient(135deg,#FFE53B 0%, #FF2525 100%)";
+        else if(icon.includes("02")||icon.includes("03")||icon.includes("04")) bg = "linear-gradient(135deg,#74ebd5 0%, #ACB6E5 100%)";
+        else if(icon.includes("09")||icon.includes("10")) bg = "linear-gradient(135deg,#5EE7DF 0%, #66A6FF 100%)";
+        else if(icon.includes("11")) bg = "linear-gradient(135deg,#373B44 0%, #4286f4 100%)";
+        else if(icon.includes("13")) bg = "linear-gradient(135deg,#E0EAFC 0%, #CFDEF3 100%)";
+        document.body.style.background = bg;
+      };
+      setBg(iconCode);
+
+      // Voice feedback (Chrome desktop)
+      if('speechSynthesis' in window){
+        const msg = new SpeechSynthesisUtterance(
+          `${data.name} में अभी तापमान ${Math.round(data.main.temp)} डिग्री सेल्सियस, हवा ${data.wind.speed} किलोमीटर प्रति घंटा और नमी ${data.main.humidity} प्रतिशत है।`
+        );
+        msg.lang = 'hi-IN';
+        speechSynthesis.speak(msg);
+      }
+
+      card.style.display = "block";
+      error.style.display = "none";
+      card.style.animation = "none";
+      card.offsetHeight;
+      card.style.animation = "float 6s ease-in-out infinite";
+    }
+
+    searchBtn.addEventListener("click", ()=> checkWeather(searchBox.value));
+    searchBox.addEventListener("keyup", e => { if(e.key === "Enter") checkWeather(searchBox.value); });
+
+    // Default load
+    checkWeather("Delhi");
+  </script>
+</body>
+</html> -->
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<title>मौसम दर्शन Ultra</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+:root{
+  --commonRadius:20px;
+  --commonPadding:2.5rem 1.5rem;
+}
+*{
+  margin:0;padding:0;box-sizing:border-box;
+  font-family:'Poppins',sans-serif;
+}
+body{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  transition:background 1.5s;
+  background:linear-gradient(135deg,#74ebd5 0%, #ACB6E5 100%);
+  color:#fff;
+  overflow:hidden;
+}
+/* ============ थीम टॉगल ============ */
+.theme-toggle{
+  position:absolute;top:20px;right:20px;
+  font-size:2rem;cursor:pointer;z-index:10;
+  transition:transform .3s;
+}
+.theme-toggle:hover{transform:rotate(30deg);}
+/* ============ कंटेनर ============ */
+.container{
+  width:90%;max-width:450px;text-align:center;
+}
+.search-box{
+  display:flex;justify-content:center;margin-bottom:2rem;
+}
+.search-box input{
+  flex:1;max-width:240px;padding:.8rem 1.2rem;
+  border:none;border-radius:30px 0 0 30px;outline:none;font-size:1rem;
+}
+.search-box button, .geo-btn{
+  padding:.8rem 1.2rem;border:none;background:#fff;
+  cursor:pointer;font-size:1.1rem;
+}
+.search-box button{border-radius:0 30px 30px 0;}
+.geo-btn{border-radius:50%;margin-left:.5rem;}
+/* ============ कार्ड ============ */
+.weather-card{
+  background:#ffffff30;backdrop-filter:blur(12px);
+  border-radius:var(--commonRadius);padding:var(--commonPadding);
+  box-shadow:0 15px 40px rgba(0,0,0,.2);
+  animation:float 6s ease-in-out infinite;
+}
+@keyframes float{
+  0%{transform:translateY(0)}
+  50%{transform:translateY(-10px)}
+  100%{transform:translateY(0)}
+}
+.weather-icon img{width:140px;margin-bottom:.5rem;}
+.temp{font-size:4rem;font-weight:700;margin-bottom:.5rem;}
+.city{font-size:1.6rem;margin-bottom:.5rem;}
+.details{display:flex;justify-content:space-around;margin-top:2rem;}
+.details .col{display:flex;align-items:center;gap:.5rem;}
+.details .col i{font-size:1.6rem;}
+.error{display:none;margin-top:1rem;color:#ff4d4d;font-size:1rem;}
+/* ============ एनिमेटेड बैकग्राउंड ============ */
+.rain-drop, .snow-flake{
+  position:absolute;pointer-events:none;
+  animation:fall linear infinite;
+}
+@keyframes fall{to{transform:translateY(100vh);}}
+</style>
+</head>
+<body>
+<!-- थीम टॉगल -->
+<div class="theme-toggle" title="थीम बदलें"><i class="fas fa-adjust"></i></div>
+
+<div class="container">
+  <div class="search-box">
+    <input type="text" placeholder="शहर / देश दर्ज करें" spellcheck="false">
+    <button><i class="fas fa-search"></i></button>
+    <button class="geo-btn" title="मेरे पास का मौसम"><i class="fas fa-map-marker-alt"></i></button>
+  </div>
+
+  <div class="weather-card">
+    <div class="weather-icon">
+      <img src="https://openweathermap.org/img/wn/04n@2x.png" alt="weather-icon">
+    </div>
+    <h1 class="temp">--°C</h1>
+    <h2 class="city">----</h2>
+
+    <div class="details">
+      <div class="col"><i class="fas fa-tint"></i><div><p class="humidity">--%</p><p>नमी</p></div></div>
+      <div class="col"><i class="fas fa-wind"></i><div><p class="wind">-- km/h</p><p>हवा</p></div></div>
+    </div>
+  </div>
+  <p class="error">कृपया मान्य शहर/देश दर्ज करें!</p>
+</div>
+
+<script>
+const apiKey = "dd0584fd66e21545588f2bdea2c5bd39";
+const apiUrl = "https://api.openweathermap.org/data/2.5/weather?units=metric&q=";
+const searchBox = document.querySelector(".search-box input");
+const searchBtn = document.querySelector(".search-box button");
+const geoBtn = document.querySelector(".geo-btn");
+const weatherIcon = document.querySelector(".weather-icon img");
+const card = document.querySelector(".weather-card");
+const error = document.querySelector(".error");
+const themeToggle = document.querySelector(".theme-toggle");
+
+// थीम टॉगल
+themeToggle.onclick = () => document.body.classList.toggle("dark");
+
+// जियोलोकेशन
+geoBtn.onclick = () => {
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(async pos => {
+      const {latitude,longitude} = pos.coords;
+      const res = await fetch(`${apiUrl}&lat=${latitude}&lon=${longitude}&appid=${apiKey}`);
+      handle(await res.json());
+    });
+  }
+};
+
+async function checkWeather(city){
+  const res = await fetch(apiUrl + city + `&appid=${apiKey}`);
+  if(res.status===404){error.style.display="block";card.style.display="none";}
+  else handle(await res.json());
+}
+
+function handle(data){
+  document.querySelector(".city").innerText = data.name + ", " + data.sys.country;
+  document.querySelector(".temp").innerText = Math.round(data.main.temp) + "°C";
+  document.querySelector(".humidity").innerText = data.main.humidity + "%";
+  document.querySelector(".wind").innerText = data.wind.speed + " km/h";
+
+  const iconCode = data.weather[0].icon;
+  weatherIcon.src = `https://openweathermap.org/img/wn/${iconCode}@2x.png`;
+
+  // बैकग्राउंड + एनिमेशन
+  setDynamicBg(iconCode);
+  card.style.display="block";error.style.display="none";
+  card.style.animation="none"; card.offsetHeight; card.style.animation="float 6s ease-in-out infinite";
+}
+
+function setDynamicBg(icon){
+  // पहले पुरानी बूंदें/फ्लेक्स हटाएँ
+  document.querySelectorAll(".rain-drop, .snow-flake").forEach(el=>el.remove());
+
+  let bg = "linear-gradient(135deg,#89f7fe 0%, #66a6ff 100%)";
+  if(icon.includes("01")) bg = "linear-gradient(135deg,#FFE53B 0%, #FF7B00 100%)"; // Clear
+  else if(icon.includes("02")||icon.includes("03")||icon.includes("04")) bg = "linear-gradient(135deg,#74ebd5 0%, #9FACE6 100%)"; // Cloudy
+  else if(icon.includes("09")||icon.includes("10")){   // Rain
+    bg = "linear-gradient(135deg,#667db6 0%, #0082c8 100%)";
+    createRain();
+  }
+  else if(icon.includes("11")){  // Thunder
+    bg = "linear-gradient(135deg,#232526 0%, #414345 100%)";
+    createLightning();
+  }
+  else if(icon.includes("13")){  // Snow
+    bg = "linear-gradient(135deg,#E0EAFC 0%, #CFDEF3 100%)";
+    createSnow();
+  }
+  document.body.style.background = bg;
+}
+
+// रेन एनिमेशन
+function createRain(){
+  for(let i=0;i<50;i++){
+    const drop = document.createElement("div");
+    drop.className="rain-drop";
+    drop.style.left = Math.random()*100 + "vw";
+    drop.style.animationDuration = Math.random()*1+0.5+"s";
+    drop.style.opacity = Math.random();
+    drop.style.width="2px";drop.style.height="20px";drop.style.background="#a3d5ff";
+    document.body.appendChild(drop);
+  }
+}
+// स्नो एनिमेशन
+function createSnow(){
+  for(let i=0;i<40;i++){
+    const flake = document.createElement("div");
+    flake.className="snow-flake";
+    flake.style.left = Math.random()*100 + "vw";
+    flake.style.animationDuration = Math.random()*3+2+"s";
+    flake.style.opacity = Math.random();
+    flake.style.width="8px";flake.style.height="8px";flake.style.background="#fff";flake.style.borderRadius="50%";
+    document.body.appendChild(flake);
+  }
+}
+// लाइटनिंग फ्लैश
+function createLightning(){
+  let flash = document.createElement("div");
+  flash.style.position="fixed";flash.style.top=0;flash.style.left=0;
+  flash.style.width="100vw";flash.style.height="100vh";
+  flash.style.background="#fff";flash.style.opacity=0;flash.style.pointerEvents="none";
+  document.body.appendChild(flash);
+  setInterval(()=>{flash.style.opacity=0.6;setTimeout(()=>flash.style.opacity=0,150);},4000);
+}
+
+// इवेंट्स
+searchBtn.onclick = () => checkWeather(searchBox.value);
+searchBox.onkeyup = e => { if(e.key==="Enter") checkWeather(searchBox.value); };
+// डिफ़ॉल्ट
+checkWeather("Delhi");
+</script>
+</body>
+</html>
